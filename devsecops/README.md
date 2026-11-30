@@ -40,7 +40,7 @@ The first scan reported **62 passed and 50 failed checks** across every Bicep fi
 |---|---|---|
 | CKV_AZURE_44: storage uses the latest TLS | True positive | **Fixed:** `minimumTlsVersion: 'TLS1_2'` (plus explicit HTTPS-only and no anonymous blob access). Re-scan: **passed** |
 | CKV_AZURE_35: storage network default is Deny | Accepted risk | The VMs download their IIS setup script from this account. The proper fix is a private endpoint |
-| CKV_AZURE_206: storage replication | Accepted risk | LRS keeps lab costs down; production would use ZRS or GRS |
+| CKV_AZURE_206: storage replication | Accepted risk | LRS keeps costs down; production would use ZRS or GRS |
 | CKV_AZURE_50: VM extensions installed | Accepted risk | The Custom Script Extension is how IIS gets installed, by design |
 | CKV_AZURE_178: Linux VM uses SSH keys | False positive | Fired on a **Windows** VM |
 | CKV_AZURE_151 / 97: VM encryption at host | True positive | **Open.** Next fix (needs the `EncryptionAtHost` feature registered on the subscription) |

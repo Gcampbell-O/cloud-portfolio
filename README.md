@@ -1,54 +1,83 @@
-# Gbolahan Campbell, Azure Cloud Administrator
+# Gbolahan Campbell · Azure Cloud Security
 
-**Microsoft Certified: Azure Administrator Associate (AZ-104)** ([verify](https://learn.microsoft.com/api/credentials/share/en-gb/GbolahanCampbell-3034/2B98767CC77853E5?sharingId=F63B449FC34B1196)) · Azure Security, Compliance & Identity Fundamentals (SC-900) · Azure Fundamentals (AZ-900)
+[![AZ-104](https://img.shields.io/badge/AZ--104-Azure_Administrator_Associate-0078D4?logo=microsoftazure&logoColor=white)](https://learn.microsoft.com/api/credentials/share/en-gb/GbolahanCampbell-3034/2B98767CC77853E5?sharingId=F63B449FC34B1196)
+![SC-900](https://img.shields.io/badge/SC--900-Security%2C_Compliance_%26_Identity-0078D4?logo=microsoft&logoColor=white)
+![AZ-900](https://img.shields.io/badge/AZ--900-Azure_Fundamentals-0078D4?logo=microsoftazure&logoColor=white)
+![SC-500](https://img.shields.io/badge/SC--500-in_progress-lightgrey?logo=microsoft&logoColor=white)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/gbolahan-campbell-88399642b/)
 
-I design, build, secure and troubleshoot Azure environments, and I document every one end to end. This repo holds eleven hands-on Azure engineering projects: networking and network security (Azure Firewall, WAF), infrastructure as code with CI/CD, identity security, monitoring and backup, governance, a Java app on App Service with passwordless Azure SQL access, and a working security operations setup that detected and shut down a live brute-force attack.
-
-Each project covers **what was built, the design decisions, what broke and how it was fixed, and what it cost to run.** Every fix is backed by real error text or live state, never guesswork.
-
-**Connect:** [LinkedIn](https://www.linkedin.com/in/gbolahan-campbell-88399642b/)
+I secure, build and troubleshoot Azure environments. This repo holds **eleven hands-on projects**, each one independently designed, deployed, broken and fixed in Azure. Each one documents **what I built, the design decisions, what broke and how I fixed it, and what it cost to run.** Every fix is backed by real error text, logs or live state, not guesswork.
 
 ---
 
-## Featured: catching a real attack
+## For reviewers: a 5-minute tour
 
-**[Mini-SOC: Defender for Cloud + Microsoft Sentinel](mini-soc/)**
-I exposed two VMs to the internet on purpose. Within about 20 minutes, real attackers were guessing SSH passwords: **3,661 attempts from 30 IP addresses, with 0 successful logins**. I wrote a Sentinel analytics rule (KQL, MITRE ATT&CK T1110) that turned the raw logs into incidents and triaged them. Then I closed the management ports with **just-in-time VM access**, and showed from the logs that the attacks dropped to **zero** while log collection stayed healthy. The evidence, with attacker IPs masked, is in the repo.
+| If you want to see… | Open | The 30-second version |
+|---|---|---|
+| **Secure configuration, compliance, CSPM** | [Guardrails](guardrails/) | Azure Policy rolled out Audit → Deny, DeployIfNotExists with a least-privilege managed identity, Defender for Cloud findings fixed and re-validated |
+| **Network security** | [Network Security](network-security/) | Hub-spoke with all egress forced through Azure Firewall; an Application Gateway WAF blocking SQL injection and XSS (403) while normal traffic passes |
+| **Vulnerability remediation and control validation** | [DevSecOps](devsecops/) | Checkov IaC scanning in CI; 50 findings triaged (fix / false positive / accepted risk) and validated by re-scan |
+| **Detection and response** | [Mini-SOC](mini-soc/) | A live SSH brute-force attack (3,661 attempts) detected with a Sentinel KQL rule and shut down with just-in-time access |
+| **Identity security** | [Identity Hardening](identity-hardening/) | Conditional Access (report-only first), PIM, break-glass, Access Reviews, plus a deliberate lockout diagnosed from sign-in logs |
+| **Infrastructure as code and CI/CD** | [IaC Rebuild](three-tier-network-iac/) | Bicep deployed by GitHub Actions with OIDC (no stored secrets), what-if on every pull request |
+
+### At a glance: network security
+
+```mermaid
+flowchart LR
+    subgraph spoke["Spoke VNet"]
+        vm["Workload VM<br/>(no public IP)"]
+    end
+    subgraph hub["Hub VNet"]
+        fw["Azure Firewall<br/>default deny"]
+    end
+    vm -- "UDR 0.0.0.0/0" --> fw
+    fw -- "allow: approved FQDN" --> net(("Internet"))
+    fw -. "deny + log everything else" .-> logs[("Log Analytics")]
+
+    user(("User")) -- "200" --> agw["App Gateway + WAF<br/>OWASP CRS 3.2, Prevention"]
+    attacker(("Attacker")) -. "SQLi / XSS → 403" .-> agw
+    agw --> app["App Service"]
+    agw -. "WAF logs" .-> logs
+```
+
+---
 
 ## Projects
 
+### Cloud security
 | Project | What it demonstrates | Key result |
 |---|---|---|
-| [**Mini-SOC**](mini-soc/) | Defender for Cloud, Microsoft Sentinel, KQL detections, incident triage, JIT access, Azure Monitor Agent and data collection rules | A live SSH brute-force attack detected, triaged and stopped |
-| [**CloudXeus Case Study**](cloudxeus-case-study/) | Modular Bicep for a full environment: peered VNets, Azure Bastion, an internal load balancer, IIS via Custom Script Extension, Key Vault secret references | A repeatable dev environment from code, every bug fixed from real deployment errors |
-| [**Network Security: Azure Firewall + WAF**](network-security-lab/) | Hub-spoke with **forced egress** through Azure Firewall (UDR, FQDN rules, default deny) and an **Application Gateway WAF** rolled out Detection → Prevention; tested by attacking it and proven in KQL | One approved site allowed and everything else denied; SQL injection and XSS blocked with 403 while normal traffic passed |
-| [**Guardrails: Azure Policy + Defender for Cloud**](guardrails-lab/) | Policy rolled out **Audit → Deny**, **DeployIfNotExists** with a least-privilege managed identity and remediation tasks, Defender for Cloud benchmark findings triaged and fixed, Activity Log evidence | A blocked insecure deployment, automatic logging enforcement, and benchmark findings moved to Compliant |
-| [**DevSecOps: Security Scanning in CI**](devsecops/) | Secret scanning plus push protection, Dependabot, CodeQL, and **Checkov IaC scanning** of all Bicep, with results in GitHub code scanning; findings triaged as true positive, false positive or accepted risk | 50 failed checks triaged, fixes validated by re-scan, plus a SAS token exposure the scanner missed |
-| [**Clinic API: App Service + Azure SQL**](clinic-api-lab/) | Spring Boot REST API on App Service (Linux, Java 17); Azure SQL with Entra-only authentication; **managed identity** with a read-only database user; parameterized queries; config from app settings | An app reading from SQL with no password anywhere, proven with a record that only exists in the database |
-| [**IaC Rebuild: Three-Tier Network**](three-tier-network-iac/) | Bicep plus a **GitHub Actions** pipeline using **OIDC federated credentials** (no stored secrets); `what-if` on pull request, deploy on merge | 16 resources deployed from one file and one push, with least-privilege pipeline access |
-| [**Three-Tier Sandbox Network**](three-tier-sandbox-network/) | Segmented VNet (web, app, data, management), NSG deny-by-default between tiers, Bastion-only access, private endpoint plus private DNS for storage, scoped RBAC | No public IP on any workload, and storage reachable only privately |
-| [**Identity Hardening**](identity-hardening/) | Entra ID: break-glass account, Conditional Access (report-only before enforcing), PIM just-in-time roles, Access Reviews, SSPR, Key Vault with RBAC | A deliberate Conditional Access lockout diagnosed from sign-in logs and recovered |
-| [**Monitoring & Backup**](monitoring-and-backup/) | Log Analytics, Azure Monitor Agent with data collection rules, Application Insights, KQL, alerts and action groups, Connection Monitor, Azure Backup | End-to-end observability across Windows, Linux, web apps and SQL, plus a verified recovery point |
-| [**Storage, Compute & Governance**](storage-compute-governance/) | App Service, blob lifecycle policies, Azure Policy, VM Scale Sets behind a Standard Load Balancer, cloud-init | A policy proven by a denied deployment, and load balancer failure modes reproduced and explained |
+| [**Network Security: Azure Firewall + WAF**](network-security/) | Hub-spoke with **forced egress** (UDR, FQDN application rules, default deny), **Application Gateway WAF** rolled out Detection → Prevention, effective-route and backend-health troubleshooting | One approved site allowed and everything else denied; SQL injection and XSS blocked, proven in KQL |
+| [**Guardrails: Azure Policy + Defender for Cloud**](guardrails/) | **Audit → Deny**, **DeployIfNotExists** with a least-privilege managed identity and remediation tasks, Defender for Cloud benchmark triage, Activity Log evidence | A blocked insecure deployment, automatic logging enforcement, findings moved to Compliant |
+| [**DevSecOps: Security Scanning in CI**](devsecops/) | Secret scanning plus push protection, Dependabot, CodeQL, **Checkov IaC scanning**, triage of true positives, false positives and accepted risks | 50 findings triaged, fixes validated by re-scan, plus a SAS token exposure the scanner missed |
+| [**Mini-SOC: Defender for Cloud + Sentinel**](mini-soc/) | Microsoft Sentinel analytics rule (KQL, MITRE ATT&CK T1110), incident triage, just-in-time VM access, Azure Monitor Agent | A live brute-force attack detected, triaged and stopped; attacks dropped to zero |
+| [**Identity Hardening**](identity-hardening/) | Entra ID break-glass account, Conditional Access, PIM, Access Reviews, SSPR, Key Vault with RBAC | A Conditional Access lockout diagnosed from sign-in logs and recovered |
 
-## Skills, with evidence
+### Infrastructure and IaC
+| Project | What it demonstrates | Key result |
+|---|---|---|
+| [**IaC Rebuild: Three-Tier Network**](three-tier-network-iac/) | Bicep plus a **GitHub Actions** pipeline with **OIDC federated credentials**; `what-if` on pull request, deploy on merge | 16 resources deployed from one file and one push, with least-privilege pipeline access |
+| [**CloudXeus Case Study**](cloudxeus-case-study/) | Modular Bicep: peered VNets, Azure Bastion, internal load balancer, IIS via Custom Script Extension, Key Vault references | A repeatable environment from code, every bug fixed from real deployment errors |
+| [**Three-Tier Sandbox Network**](three-tier-sandbox-network/) | Segmented VNet, NSG deny-by-default between tiers, Bastion-only access, private endpoint plus private DNS, scoped RBAC | No public IP on any workload; storage reachable only privately |
+| [**Clinic API: App Service + Azure SQL**](clinic-api/) | Spring Boot API on App Service; Entra-only Azure SQL; **managed identity** with a read-only database user; parameterized queries | An app reading from SQL with no password anywhere |
 
-| Area | Where to see it |
-|---|---|
-| **Identity & governance**: Entra ID, RBAC and custom roles, Conditional Access, PIM, Azure Policy, management groups, locks | [Identity Hardening](identity-hardening/), [Storage, Compute & Governance](storage-compute-governance/) |
-| **Networking**: VNets and subnetting, NSGs, peering, Bastion, private endpoints and private DNS, load balancers, Network Watcher | [Three-Tier Sandbox](three-tier-sandbox-network/), [CloudXeus](cloudxeus-case-study/), [Mini-SOC](mini-soc/) |
-| **Compute**: Windows and Linux VMs, VM Scale Sets, App Service, extensions, cloud-init, quota vs capacity | [CloudXeus](cloudxeus-case-study/), [Storage, Compute & Governance](storage-compute-governance/) |
-| **Storage**: private-only storage accounts, lifecycle management, SAS, Key Vault-backed secrets | [Three-Tier Sandbox](three-tier-sandbox-network/), [CloudXeus](cloudxeus-case-study/) |
-| **Monitoring & recovery**: Log Analytics, KQL, data collection rules, alerts, Application Insights, Azure Backup | [Monitoring & Backup](monitoring-and-backup/), [Mini-SOC](mini-soc/) |
-| **Security operations**: Defender for Cloud, Microsoft Sentinel analytics rules, incident triage, just-in-time access | [Mini-SOC](mini-soc/) |
-| **Network security**: hub-spoke, Azure Firewall (UDRs, application rules, deny logs), Application Gateway WAF (OWASP rules, Detection → Prevention), effective routes, backend health troubleshooting | [Network Security](network-security-lab/), [Three-Tier Sandbox](three-tier-sandbox-network/) |
-| **Cloud security posture & governance**: Azure Policy (Audit, Deny, DeployIfNotExists, remediation, exemptions), Defender for Cloud benchmark findings, Activity Log audit evidence | [Guardrails](guardrails-lab/), [Identity Hardening](identity-hardening/) |
-| **DevSecOps**: secret scanning and push protection, Dependabot, CodeQL, Checkov IaC scanning, finding triage and validation | [DevSecOps](devsecops/) |
-| **Infrastructure as code & automation**: Bicep (modules, parameters, loops), ARM what-if, GitHub Actions with OIDC, Azure CLI, PowerShell | [IaC Rebuild](three-tier-network-iac/), [CloudXeus](cloudxeus-case-study/) |
+### Operations
+| Project | What it demonstrates | Key result |
+|---|---|---|
+| [**Monitoring & Backup**](monitoring-and-backup/) | Log Analytics, Azure Monitor Agent with data collection rules, Application Insights, KQL, alerts, Connection Monitor, Azure Backup | End-to-end observability and a verified recovery point |
+| [**Storage, Compute & Governance**](storage-compute-governance/) | App Service, blob lifecycle policies, Azure Policy, VM Scale Sets behind a Standard Load Balancer, cloud-init | A policy proven by a denied deployment; load balancer failure modes reproduced |
+
+---
 
 ## How I work
 
-- **Least privilege by default:** narrowly scoped roles, private networking, and no secrets in source control.
-- **Safe rollout:** report-only before enforcing, eligible before active, and `what-if` before deploying.
-- **Verify from real state:** sign-in logs, the Activity Log, `az` queries and KQL, not what the UI or the docs suggest.
-- **Cost discipline:** one resource group per project, prices checked before deploying, and a confirmed teardown every time.
+- **Observe, then enforce:** Policy *Audit* before *Deny*, WAF *Detection* before *Prevention*, Conditional Access *report-only* before *on*, scanner *soft-fail* before blocking.
+- **Least privilege by default:** narrowly scoped roles and managed identities, private networking, no secrets in source control.
+- **Verify from real state:** sign-in logs, the Activity Log, effective routes, `az` queries and KQL. "Succeeded" in a portal isn't proof.
+- **Triage, don't just scan:** every finding becomes a fix, a documented false positive, or an accepted risk with a plan.
+- **Cost discipline:** one resource group per project, prices checked first, and a teardown confirmed every time.
+
+## Toolbox
+**Azure:** Entra ID · RBAC · Azure Policy · Defender for Cloud · Microsoft Sentinel · Azure Firewall · Application Gateway WAF · NSGs · Private Endpoints · Key Vault · App Service · Azure SQL · Log Analytics · Azure Monitor · Azure Backup
+**Code and automation:** Bicep · GitHub Actions (OIDC) · Azure CLI · PowerShell · Bash · KQL · Checkov · CodeQL

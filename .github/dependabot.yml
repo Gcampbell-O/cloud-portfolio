@@ -2,7 +2,7 @@ version: 2
 updates:
   # Java libraries in the Clinic API lab
   - package-ecosystem: maven
-    directory: /clinic-api-lab
+    directory: /clinic-api
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

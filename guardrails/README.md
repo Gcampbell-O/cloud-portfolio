@@ -66,7 +66,7 @@ Defender's free foundational CSPM scores the subscription against the **Microsof
 | Storage accounts should prevent shared key access | True positive | **Fixed** on all 3 accounts (`allowSharedKeyAccess = false`, forcing Entra ID auth). Benchmark re-scan: **Compliant** |
 | Security contact email; high-severity alert emails | True positive | **Fixed:** contact set, High-severity alerts on, Owners notified |
 | Storage should use private link / restrict network access | Accepted risk | Private endpoints add cost; production would use them with public access disabled |
-| More than one subscription owner | Accepted risk | A single-person lab; production would have 2–3 owners plus a break-glass account |
+| More than one subscription owner | Accepted risk | A single-admin environment; production would have 2–3 owners plus a break-glass account |
 | Defender plans (Storage, Resource Manager, Defender CSPM) | Accepted risk | Paid per resource; production would enable them for critical workloads |
 
 ## Evidence

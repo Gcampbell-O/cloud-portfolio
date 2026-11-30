@@ -2,7 +2,7 @@
 
 A small Java REST API deployed to **Azure App Service (Linux, Java 17)**. It reads from **Azure SQL Database** using the web app's **system-assigned managed identity**, so **no username or password exists anywhere** in code, config or the connection string.
 
-I built it as a learning lab (November 2026) to understand how a Java application runs, connects and is secured on Azure. Java and Spring Boot were new to me; the Azure side builds on my AZ-104 work.
+I built it (November 2026) to understand how a Java application runs, connects and is secured on Azure. Java and Spring Boot were new to me; the Azure side builds on my AZ-104 work.
 
 ## Architecture
 
@@ -102,7 +102,7 @@ $ curl -s https://<app>.azurewebsites.net/actuator/health
 | Source files written to a path that didn't exist | `find` showed the package folder was `clinic_api`, not `clinicapi` | A regenerated project without `packageName` got Initializr's default. Matched the folder and the `package` line, since Spring only scans the main class's package |
 | `az` commands failed: *"--resource-group/-g: expected one argument"* | — | Cloud Shell had reset (it's ephemeral), so the shell variables were empty. Set them again |
 
-## Production gaps (deliberate, for a lab)
+## Production gaps (deliberate, to keep it simple and free)
 
 - **Network:** `AllowAzureServices` (0.0.0.0) admits any Azure-hosted client, including other tenants' resources. In production: **disable public access**, add a **private endpoint** for SQL, App Service **VNet integration** (not available on F1), and a **private DNS zone**.
 - **Deployment:** manual `az webapp deploy`. Next step: a CI/CD pipeline (build → artifact → deploy to a staging **slot** → swap) using OIDC, like my [three-tier IaC pipeline](../three-tier-network-iac/).
@@ -111,4 +111,4 @@ $ curl -s https://<app>.azurewebsites.net/actuator/health
 
 ## Cost and teardown
 
-App Service F1 and the Azure SQL free offer: **$0** for the lab. Teardown: `az group delete -n $RG --yes`.
+App Service F1 and the Azure SQL free offer: **$0**. Teardown: `az group delete -n $RG --yes`.
