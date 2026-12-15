@@ -93,6 +93,42 @@ $ curl -s https://<app>.azurewebsites.net/actuator/health
 {"groups":["liveness","readiness"],"status":"UP"}
 ```
 
+## Containerized with Docker (December 2026)
+
+The same API also runs as a container image, built with a multi-stage [`Dockerfile`](Dockerfile) and tested locally (Docker Engine in WSL 2).
+
+| Design choice | Why |
+|---|---|
+| **Multi-stage build** | Stage 1 (Maven + JDK) compiles the `.jar`; stage 2 ships it on a **JRE-only** base. The build tools never reach the final image (775 MB build image vs 544 MB runtime image) |
+| **Dependency layer cached** | `pom.xml` is copied and dependencies downloaded **before** the source code, so a code-only change reuses that layer and rebuilds in seconds |
+| **Non-root user** | The app runs as a dedicated `app` user (`docker exec … whoami` → `app`) |
+| **Configuration at runtime** | Nothing environment-specific is baked in. The JDBC URL is passed with `-e SPRING_DATASOURCE_URL=…`, exactly like the App Service app setting |
+| **`.dockerignore`** | Keeps `target/`, docs, SQL scripts and Git metadata out of the build context |
+| **Patched and scanned** | Trivy image scan before shipping; see below |
+
+**Config is injected, not baked in.** Run with no settings, the container stops at startup with *"Failed to configure a DataSource: 'url' attribute is not specified"*. Passing the URL at `docker run` fixes it, so one image can be promoted unchanged from dev to production.
+
+**Liveness vs readiness.** Pointed at a database that doesn't exist, overall `/actuator/health` reports **DOWN**, while `/actuator/health/liveness` and `/readiness` stay **UP**. That matters on Kubernetes: a liveness probe pointed at overall health would restart every pod during a database outage, which a restart can't fix.
+
+**Vulnerability scan (Trivy), found → fixed → verified:**
+
+| Image | OS packages (HIGH/CRITICAL) | App `.jar` | Note |
+|---|---|---|---|
+| `clinic-api:0.1` | **4 HIGH** | 0 | Four rows, but **one CVE**: a glibc privilege escalation across 4 packages from the **base image**, not the app |
+| `clinic-api:0.2` (`--pull`) | 4 HIGH | 0 | The upstream base image hadn't been patched yet |
+| `clinic-api:0.3` (`apt-get upgrade` in the runtime stage, before `USER app`) | **0** | 0 | Verified by re-scan |
+
+The CVE mattered here: it's a privilege escalation, and the container deliberately runs as a low-privilege user, so it's exactly what an attacker inside the app would reach for.
+
+```bash
+docker build -t clinic-api:0.3 .
+docker run -d --rm --name clinic -p 8080:8080 \
+  -e SPRING_DATASOURCE_URL="jdbc:sqlserver://<server>.database.windows.net:1433;database=<db>;encrypt=true;authentication=ActiveDirectoryManagedIdentity;" \
+  clinic-api:0.3
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image \
+  --scanners vuln --severity HIGH,CRITICAL clinic-api:0.3
+```
+
 ## What broke and how it was fixed
 
 | Symptom | Evidence | Cause and fix |
@@ -101,6 +137,8 @@ $ curl -s https://<app>.azurewebsites.net/actuator/health
 | `mvn package` failed: *"there is no POM in this directory"* | The prompt and the error both showed the wrong folder | A garbled paste skipped the `mkdir`/`cd`. Re-ran it from the project folder |
 | Source files written to a path that didn't exist | `find` showed the package folder was `clinic_api`, not `clinicapi` | A regenerated project without `packageName` got Initializr's default. Matched the folder and the `package` line, since Spring only scans the main class's package |
 | `az` commands failed: *"--resource-group/-g: expected one argument"* | — | Cloud Shell had reset (it's ephemeral), so the shell variables were empty. Set them again |
+| `docker` commands failed: *"permission denied … /var/run/docker.sock"* | `id` showed the user wasn't in the `docker` group | Added the user to the group and restarted WSL (`wsl --shutdown`) so the new group applied. Membership of `docker` is effectively root, so keep it tight |
+| The Trivy scan failed: *"tls: bad record MAC"* while downloading its vulnerability database | A corrupted chunk of a 148 MB TLS download | A transient network error; the retry succeeded. The database is cached in a named volume, so later scans skip the download |
 
 ## Production gaps (deliberate, to keep it simple and free)
 

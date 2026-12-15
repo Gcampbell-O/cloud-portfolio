@@ -1,0 +1,15 @@
+# Terraform's downloaded plugins
+.terraform/
+
+# State files: they can contain secrets in plain text. Never commit.
+*.tfstate
+*.tfstate.*
+
+# Saved plan files can hold secrets too
+*.tfplan
+tfplan
+
+# Variable files often hold secrets
+*.tfvars
+
+crash.log
