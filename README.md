@@ -6,7 +6,7 @@
 ![SC-500](https://img.shields.io/badge/SC--500-in_progress-lightgrey?logo=microsoft&logoColor=white)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/gbolahan-campbell-88399642b/)
 
-I secure, build and troubleshoot Azure environments. This repo holds **thirteen hands-on projects**, each one independently designed, deployed, broken and fixed in Azure. Each one documents **what I built, the design decisions, what broke and how I fixed it, and what it cost to run.** Every fix is backed by real error text, logs or live state, not guesswork.
+I secure, build and troubleshoot Azure environments. This repo holds **fourteen hands-on projects**, each one independently designed, deployed, broken and fixed in Azure. Each one documents **what I built, the design decisions, what broke and how I fixed it, and what it cost to run.** Every fix is backed by real error text, logs or live state, not guesswork.
 
 ---
 
@@ -22,6 +22,7 @@ I secure, build and troubleshoot Azure environments. This repo holds **thirteen 
 | **Detection and response** | [Mini-SOC](mini-soc/) | A live SSH brute-force attack (3,661 attempts) detected with a Sentinel KQL rule and shut down with just-in-time access |
 | **Identity security** | [Identity Hardening](identity-hardening/) | Conditional Access (report-only first), PIM, break-glass, Access Reviews, plus a deliberate lockout diagnosed from sign-in logs |
 | **Infrastructure as code and CI/CD** | [IaC Rebuild](three-tier-network-iac/) | Bicep deployed by GitHub Actions with OIDC (no stored secrets), what-if on every pull request |
+| **Containers and Terraform** | [Clinic API](clinic-api/) · [Terraform](terraform-intro/) | A multi-stage, non-root Docker image scanned with Trivy (a HIGH CVE patched to zero); Terraform state secrets and drift detection proven hands-on |
 
 ### At a glance: network security
 
@@ -62,9 +63,10 @@ flowchart LR
 | Project | What it demonstrates | Key result |
 |---|---|---|
 | [**IaC Rebuild: Three-Tier Network**](three-tier-network-iac/) | Bicep plus a **GitHub Actions** pipeline with **OIDC federated credentials**; `what-if` on pull request, deploy on merge | 16 resources deployed from one file and one push, with least-privilege pipeline access |
+| [**Terraform: State, Secrets and Drift**](terraform-intro/) | Terraform (HCL) with `plan -out` / `apply`, implicit dependencies, state file security, `.gitignore` verified | A real access key found in plain-text state; portal drift caught by `plan` and reverted |
 | [**CloudXeus Case Study**](cloudxeus-case-study/) | Modular Bicep: peered VNets, Azure Bastion, internal load balancer, IIS via Custom Script Extension, Key Vault references | A repeatable environment from code, every bug fixed from real deployment errors |
 | [**Three-Tier Sandbox Network**](three-tier-sandbox-network/) | Segmented VNet, NSG deny-by-default between tiers, Bastion-only access, private endpoint plus private DNS, scoped RBAC | No public IP on any workload; storage reachable only privately |
-| [**Clinic API: App Service + Azure SQL**](clinic-api/) | Spring Boot API on App Service; Entra-only Azure SQL; **managed identity** with a read-only database user; parameterized queries | An app reading from SQL with no password anywhere |
+| [**Clinic API: App Service + Azure SQL**](clinic-api/) | Spring Boot API on App Service; Entra-only Azure SQL; **managed identity** with a read-only database user; parameterized queries; **containerized** with a multi-stage, non-root Dockerfile | An app reading from SQL with no password anywhere; its image scanned with Trivy and patched to zero HIGH/CRITICAL |
 
 ### Operations
 | Project | What it demonstrates | Key result |
@@ -84,4 +86,4 @@ flowchart LR
 
 ## Toolbox
 **Azure:** Entra ID · RBAC · Azure Policy · Defender for Cloud · Microsoft Foundry · Microsoft Sentinel · Azure Firewall · Application Gateway WAF · NSGs · Private Endpoints · Key Vault · App Service · Azure SQL · Log Analytics · Azure Monitor · Azure Backup
-**Code and automation:** Bicep · GitHub Actions (OIDC) · Azure CLI · PowerShell · Bash · KQL · Checkov · CodeQL
+**Code and automation:** Bicep · Terraform · Docker · Trivy · GitHub Actions (OIDC) · Azure CLI · PowerShell · Bash · KQL · Checkov · CodeQL
