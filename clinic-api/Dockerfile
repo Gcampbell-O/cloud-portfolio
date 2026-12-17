@@ -24,6 +24,12 @@ WORKDIR /app
 # Deleting the apt lists afterwards keeps the layer small.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
+# Remove Pebble, a Go service manager the base image ships but this app never uses
+# (it starts with java -jar). The CI Trivy gate found 5 HIGH Go stdlib CVEs in it
+# (CVE-2026-97044 and others). apt didn't install it, so apt-get upgrade can't patch it.
+# If the app doesn't need it, it shouldn't ship: a smaller attack surface.
+RUN rm -f /usr/bin/pebble
+
 # A dedicated non-root user, so a compromised app isn't root in the container.
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
