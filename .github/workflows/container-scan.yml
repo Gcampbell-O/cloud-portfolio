@@ -1,0 +1,52 @@
+name: Clinic API - Container Build and Scan
+
+# CI for the Clinic API container: build the image, then scan it with Trivy.
+# Runs on pull requests (so reviewers see the result before merging) and on main.
+# Build and scan only: no registry push, no Azure login, no deployment, no cost.
+on:
+  pull_request:
+    paths:
+      - 'clinic-api/**'
+      - '.github/workflows/container-scan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clinic-api/**'
+      - '.github/workflows/container-scan.yml'
+
+# Least privilege: the job can only read the code.
+permissions:
+  contents: read
+
+jobs:
+  build-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Same multi-stage Dockerfile as a local build. The tag is the commit SHA,
+      # so every image traces back to the exact change that built it.
+      - name: Build image
+        run: docker build -t clinic-api:${{ github.sha }} clinic-api
+
+      # The named volume trivy-cache keeps the vulnerability database between
+      # the two scans, so it is downloaded once per run instead of twice.
+      # Report every HIGH/CRITICAL finding first (visible in the job log),
+      # without failing, so the full picture is always there.
+      - name: Trivy scan (report)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ \
+            aquasec/trivy:latest image --scanners vuln \
+            --severity HIGH,CRITICAL \
+            clinic-api:${{ github.sha }}
+
+      # The gate: a fixable HIGH or CRITICAL exits 1, which fails the job and
+      # turns the PR check red. With branch protection requiring this check,
+      # the PR cannot merge until the image is patched.
+      - name: Trivy gate (fail on fixable HIGH/CRITICAL)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ \
+            aquasec/trivy:latest image --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet \
+            clinic-api:${{ github.sha }}
